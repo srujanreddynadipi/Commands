@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>4mPalle // command deck</title>
+<style>
+  :root{
+    --bg: #F1F4F3;
+    --panel: #FFFFFF;
+    --panel-2: #E9EEEC;
+    --line: #D7DED9;
+    --text: #16211E;
+    --text-dim: #62726B;
+    --teal: #146F63;
+    --teal-soft: #E3F0EC;
+    --gold: #B8863B;
+    --gold-soft: #FBF1DF;
+    --danger: #B94A3B;
+    --danger-soft: #FBEAE7;
+    --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --display: "Space Grotesk", "Segoe UI", sans-serif;
+    --shadow: 0 1px 2px rgba(22,33,30,0.04), 0 6px 16px rgba(22,33,30,0.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  html{width:460px; height:620px;}
+  body{width:460px; height:620px; overflow-y:auto;
+    background:
+      radial-gradient(1000px 500px at 100% -10%, rgba(20,111,99,0.05), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--mono);
+    min-height:100vh;
+  }
+  a{color:inherit;}
+  ::selection{background:var(--teal-soft);}
+
+  header.top{
+    position:sticky; top:0; z-index:30;
+    background:rgba(241,244,243,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    padding:14px 24px 0;
+  }
+  .top-row{
+    display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:12px;
+  }
+  .brand{ font-family:var(--display); font-weight:700; font-size:16px; color:var(--teal); white-space:nowrap; }
+  .brand small{
+    display:block; font-family:var(--mono); font-weight:400; font-size:10.5px;
+    color:var(--text-dim); letter-spacing:0.09em; margin-top:2px;
+  }
+  .searchwrap{ position:relative; flex:1 1 260px; max-width:420px; }
+  #search{
+    width:100%; background:var(--panel); border:1px solid var(--line); color:var(--text);
+    padding:9px 12px 9px 28px; border-radius:8px; font-family:var(--mono); font-size:13px;
+    outline:none; box-shadow: var(--shadow);
+  }
+  #search:focus{border-color:var(--teal);}
+  .searchwrap::before{
+    content:"/"; position:absolute; left:10px; top:50%; transform:translateY(-50%);
+    color:var(--gold); font-weight:700; font-size:13px;
+  }
+  .top-actions{ margin-left:auto; display:flex; gap:8px; font-size:11.5px; color:var(--text-dim); }
+  .kbd{ border:1px solid var(--line); background:var(--panel); border-radius:5px; padding:1px 6px; font-size:11px; color:var(--text-dim); }
+
+  .tabstrip{ display:flex; gap:2px; overflow-x:auto; }
+  .tab-btn{
+    font-family:var(--mono); font-size:12.5px; color:var(--text-dim); background:transparent;
+    border:none; border-bottom:2px solid transparent; padding:9px 14px; cursor:pointer;
+    white-space:nowrap; display:flex; align-items:center; gap:6px;
+  }
+  .tab-btn .prompt{color:var(--gold);}
+  .tab-btn .count{ font-size:10px; color:var(--text-dim); background:var(--panel-2); border-radius:20px; padding:1px 6px; }
+  .tab-btn:hover{color:var(--text);}
+  .tab-btn.active{ color:var(--teal); border-bottom-color:var(--teal); font-weight:600; }
+  .tab-btn.active .prompt{color:var(--teal);}
+  .tab-btn.active .cursor{ display:inline-block; width:6px; height:12px; background:var(--teal); animation:blink 1.1s steps(1) infinite; }
+  @keyframes blink{50%{opacity:0;}}
+
+  .shell{ display:grid; grid-template-columns: 1fr; align-items:start; }
+  nav.rail{
+    background:var(--panel); border-right:none; border-bottom:1px solid var(--line);
+    padding:10px 12px; position:static; height:auto; max-height:110px; overflow-y:auto;
+  }
+  .rail-list{ list-style:none; margin:0; padding:0; font-size:12.3px; }
+  .rail-list li{margin-bottom:2px;}
+  .rail-list a{
+    display:flex; gap:8px; padding:6px 8px; border-radius:6px; text-decoration:none;
+    color:var(--text-dim); transition:background .15s, color .15s;
+  }
+  .rail-list a:hover, .rail-list a.active{ background:var(--teal-soft); color:var(--teal); }
+  .rail-list .idx{color:var(--gold); min-width:20px;}
+  .rail-list a.active .idx{color:var(--teal);}
+
+  main{ padding:14px 16px 40px; max-width:100%; }
+
+  section.cat{ margin-bottom:30px; scroll-margin-top:110px; }
+  .cat-head{ display:flex; align-items:baseline; gap:10px; border-bottom:1px solid var(--line); padding-bottom:8px; margin-bottom:12px; }
+  .cat-head .num{color:var(--gold); font-size:12px;}
+  .cat-head h2{ font-family:var(--display); font-size:15.5px; margin:0; color:var(--text); font-weight:600; }
+  .cat-head .note{color:var(--text-dim); font-size:11.3px; margin-left:auto; text-align:right;}
+
+  .cmd{ background:var(--panel); border:1px solid var(--line); border-radius:10px; margin-bottom:9px; overflow:hidden; box-shadow: var(--shadow); }
+  .cmd-head{ display:flex; align-items:flex-start; gap:8px; padding:8px 10px 8px 12px; background:var(--panel-2); font-size:12px; color:var(--text-dim); }
+  .cmd-head .labelwrap{ margin-right:auto; min-width:0; }
+  .cmd-head .label{color:var(--text); font-weight:600;}
+  .cmd-head .desc{color:var(--text-dim); font-weight:400; font-style:italic;}
+  .cmd-head .btns{ display:flex; gap:4px; flex-shrink:0; }
+  .icon-btn{
+    background:transparent; border:1px solid var(--line); color:var(--text-dim); font-family:var(--mono);
+    font-size:12px; padding:4px 8px; border-radius:6px; cursor:pointer; transition:all .15s; line-height:1;
+  }
+  .icon-btn:hover{border-color:var(--teal); color:var(--teal);}
+  .icon-btn.copied{border-color:var(--teal); color:var(--teal); background:var(--teal-soft);}
+  .icon-btn.danger:hover{border-color:var(--danger); color:var(--danger);}
+  .star-btn{color:var(--gold); border-color:transparent; background:transparent; font-size:14px; padding:2px 4px;}
+  .star-btn:hover{border-color:var(--gold);}
+  pre{ margin:0; padding:12px; font-size:12.4px; line-height:1.55; white-space:pre-wrap; word-break:break-word; color:var(--text); cursor:pointer; }
+  .cmd.hidden{display:none;}
+  section.cat.hidden{display:none;}
+  .warn{ display:block; margin-top:2px; font-size:11.3px; color:var(--danger); background:var(--danger-soft); border-top:1px dashed #E7C8C2; padding:8px 12px; }
+  .edited-tag{ font-size:10px; color:var(--teal); background:var(--teal-soft); border-radius:20px; padding:1px 6px; }
+
+  .empty-pinned{ color:var(--text-dim); font-size:13px; padding:30px 10px; text-align:center; border:1px dashed var(--line); border-radius:10px; }
+
+  /* edit form */
+  .editform{ padding:10px 12px 12px; display:flex; flex-direction:column; gap:8px; }
+  .editform label{ font-size:11px; color:var(--text-dim); display:block; margin-bottom:3px; }
+  .editform input, .editform textarea{
+    width:100%; background:var(--bg); border:1px solid var(--line); border-radius:6px; color:var(--text);
+    font-family:var(--mono); font-size:12.5px; padding:7px 9px; outline:none;
+  }
+  .editform input:focus, .editform textarea:focus{border-color:var(--teal);}
+  .editform textarea{min-height:70px; resize:vertical; line-height:1.5;}
+  .editform .row{display:flex; gap:8px; justify-content:flex-end; margin-top:2px;}
+  .btn{
+    font-family:var(--mono); font-size:12px; border-radius:6px; padding:6px 12px; cursor:pointer; border:1px solid var(--line);
+    background:var(--panel);
+  }
+  .btn.primary{ background:var(--teal); border-color:var(--teal); color:#fff; }
+  .btn.primary:hover{ opacity:0.92; }
+  .btn:hover{border-color:var(--text-dim);}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <div class="brand">4mPalle<small>COMMAND DECK</small></div>
+    <div class="searchwrap">
+      <input id="search" type="text" placeholder="filter this tab..." autocomplete="off" />
+    </div>
+    <div class="top-actions">
+      <span><span class="kbd">/</span> search</span>
+      <span><span class="kbd">1-6</span> switch tab</span>
+    </div>
+  </div>
+  <div class="tabstrip" id="tabstrip"></div>
+</header>
+
+<div class="shell">
+  <nav class="rail" id="rail"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+// ===================================================================
+// DATA — edit here to add more commands/categories/tabs later.
+// Each command: { label, code, desc, warn? }
+// desc renders as "label (desc)" — keep it short, it's a live hint not a manual.
+// ===================================================================
+const TABS = [
+{
+  id: "4mpalle", label: "4mpalle",
+  categories: [
+    { title:"Spring Boot Backend", note:"run locally", commands:[
+      { label:"Run backend", desc:"starts the app with the local profile, local config/ports/db", code:`mvn spring-boot:run "-Dspring-boot.run.profiles=local"` }
+    ]},
+    { title:"Kill Process on Port 8090", note:"windows / powershell", commands:[
+      { label:"Find the process", desc:"lists whatever PID is bound to port 8090", code:`Get-NetTCPConnection -LocalPort 8090 | Select-Object LocalAddress, LocalPort, OwningProcess, State` },
+      { label:"Kill the process", desc:"replace 1234 with the PID from above", code:`Stop-Process -Id 1234 -Force` }
+    ]},
+    { title:"PostgreSQL (Windows)", note:"admin powershell", commands:[
+      { label:"Navigate to PostgreSQL binaries", desc:"where psql.exe lives", code:`cd "C:\\Program Files\\PostgreSQL\\18\\bin"` },
+      { label:"Start PostgreSQL service", desc:"", code:`Start-Service -Name postgresql*` },
+      { label:"Connect to PostgreSQL", desc:"opens the psql shell as the postgres superuser", code:`.\\psql.exe -U postgres` },
+      { label:"Connect to 4mPalle database", desc:"psql meta-command, run inside psql", code:`\\c fourmpalle` },
+      { label:"List databases", desc:"", code:`\\l` },
+      { label:"Connect to a database", desc:"", code:`\\c database_name` },
+      { label:"List tables", desc:"", code:`\\dt` },
+      { label:"Describe a table", desc:"columns, types, indexes", code:`\\d table_name` },
+      { label:"Exit", desc:"leave the psql shell", code:`\\q` }
+    ]},
+    { title:"Frontend Build & Android Deploy", note:"vite + capacitor", commands:[
+      { label:"Build Vite project", desc:"produces the production JS/CSS bundle", code:`npx vite build` },
+      { label:"Copy build to Capacitor", desc:"syncs the web build into the native android/ project", code:`npx cap copy` },
+      { label:"Run Android app", desc:"builds and launches on a connected device/emulator", code:`npx cap run android` }
+    ]},
+    { title:"Test Push Notification API", note:"curl", commands:[
+      { label:"POST test-push", desc:"fires a test push through the backend, needs a valid JWT", code:`curl.exe -X POST http://localhost:8090/api/notifications/test-push \\\n-H "Authorization: Bearer YOUR_JWT_TOKEN" \\\n-H "Content-Type: application/json"` }
+    ]},
+    { title:"Android Port Forwarding", note:"adb", commands:[
+      { label:"Reverse port 8090", desc:"lets the device reach localhost:8090 on your dev machine", code:`adb reverse tcp:8090 tcp:8090` }
+    ]},
+    { title:"Swagger", note:"local urls", commands:[
+      { label:"Swagger UI", desc:"interactive API explorer", code:`http://localhost:8090/swagger-ui` },
+      { label:"OpenAPI JSON", desc:"machine-readable API spec", code:`http://localhost:8090/v3/api-docs` },
+      { label:"OpenAPI YAML", desc:"same spec, YAML format", code:`http://localhost:8090/v3/api-docs.yaml` }
+    ]},
+    { title:"Playwright (E2E)", note:"root project", commands:[
+      { label:"Run last failed test", desc:"re-runs only what failed last time, one worker for cleaner output", code:`npx playwright test --project=chromium --last-failed --workers=1` },
+      { label:"Run all tests", desc:"", code:`npm run test:e2e` },
+      { label:"Interactive UI mode", desc:"step through tests visually", code:`npm run test:e2e:ui` },
+      { label:"Open HTML report", desc:"view results from the last run", code:`npm run test:e2e:report` },
+      { label:"Run chromium only", desc:"skip firefox/webkit projects", code:`npx playwright test --project=chromium` },
+      { label:"Run tests in auth folder", desc:"headed = watch the browser run", code:`npx playwright test tests/auth --headed` },
+      { label:"Debug login tests", desc:"opens Playwright inspector, pauses on each step", code:`npx playwright test --grep "login" --debug` }
+    ]},
+    { title:"Backend JUnit Tests", note:"4mPalle-core · H2, no postgres/redis needed", commands:[
+      { label:"Navigate to backend", desc:"", code:`cd 4mPalle-core` },
+      { label:"Run all tests", desc:"", code:`mvn test` },
+      { label:"Run one test class", desc:"", code:`mvn test -Dtest=OrderServiceUnitTest` },
+      { label:"Run integration tests", desc:"matches any class ending in IntegrationTest", code:`mvn test -Dtest='*IntegrationTest'` },
+      { label:"Run single test method", desc:"", code:`mvn test -Dtest=OrderServiceUnitTest#methodName` },
+      { label:"Run tests in package", desc:"", code:`mvn test -Dtest='com.fourmpalle.backend.feature.payment.*'` }
+    ]},
+    { title:"UI Unit Tests (Vitest)", note:"4mPalle-ui", commands:[
+      { label:"Navigate to UI", desc:"", code:`cd 4mPalle-ui` },
+      { label:"Run tests", desc:"", code:`npm run test:unit` },
+      { label:"Watch mode", desc:"re-runs on file save", code:`npm run test:unit:watch` },
+      { label:"Coverage", desc:"", code:`npm run test:unit:coverage` },
+      { label:"Run single file", desc:"", code:`npx vitest run src/services/api.test.ts` }
+    ]},
+    { title:"Playwright Project", note:"4mPalle-e2e", commands:[
+      { label:"Navigate to E2E project", desc:"", code:`cd 4mPalle-e2e` },
+      { label:"Install browsers (first time)", desc:"downloads chromium/firefox/webkit binaries", code:`npm run install:browsers` },
+      { label:"Run full suite", desc:"", code:`npm test` },
+      { label:"Run smoke tests", desc:"fast subset, sanity check", code:`npm run test:smoke` },
+      { label:"Interactive UI", desc:"", code:`npm run test:ui` },
+      { label:"Open report", desc:"", code:`npm run test:report` }
+    ]},
+    { title:"Complete Test Pipeline", note:"one-shot, all three suites", commands:[
+      { label:"Run core → ui → e2e", desc:"stops at the first suite that fails", code:`cd 4mPalle && \\\n(cd 4mPalle-core && mvn test) && \\\n(cd 4mPalle-ui && npm run test:unit) && \\\n(cd 4mPalle-e2e && npm test)` }
+    ]},
+    { title:"Android Production Build", note:"4mPalle-ui", commands:[
+      { label:"Navigate to UI", desc:"", code:`cd 4mPalle-ui` },
+      { label:"Build production assets", desc:"", code:`npm run build` },
+      { label:"Sync Capacitor", desc:"pushes the new build into the android/ project", code:`npx cap sync android` },
+      { label:"Deploy to Android device", desc:"", code:`npx cap run android` }
+    ]},
+    { title:"AWS EC2", note:"prod server · replace IP if it changes", commands:[
+      { label:"SSH into server", desc:"", code:`ssh -i MaaRoot.pem ec2-user@65.2.118.71` },
+      { label:"Go to deployment directory", desc:"", code:`cd /opt/4mpalle\nls -la` },
+      { label:"Running containers", desc:"", code:`docker ps` },
+      { label:"Backend logs", desc:"last 100 lines, then follow", code:`docker logs --tail 100 -f 4mpalle-backend` },
+      { label:"Frontend logs", desc:"", code:`docker logs --tail 100 -f 4mpalle-frontend` },
+      { label:"Database logs", desc:"", code:`docker logs --tail 100 -f postgres` },
+      { label:"Restart services", desc:"restarts everything in the compose file", code:`cd /opt/4mpalle\ndocker compose restart` }
+    ]},
+    { title:"Load Testing & Seeding (4mPalle-load)", note:"prod box · read the warnings before running", commands:[
+      { label:"Navigate to load-test project", desc:"", code:`cd /Users/naveenreddym/4mpalle/4mPalle-load` },
+      { label:"Pre-flight: SMS off?", desc:"every OTP becomes a real MSG91 text if this is on", code:`env | grep -E 'SMS_ENABLED|MSG91'`, warn:"Want SMS_ENABLED=false or unset — otherwise this sends real MSG91 texts to random numbers." },
+      { label:"Pre-flight: static OTP set?", desc:"needed so seeded accounts can log in", code:`env | grep -E 'OTP|SPRING_PROFILES_ACTIVE'` },
+      { label:"Pre-flight: OTP rate limiter", desc:"per-mobile and per-IP caps", code:`env | grep RATELIMIT`, warn:"Want app.ratelimit.otp.max-requests=0 — your load generator is one IP." },
+      { label:"Tiny seed first", desc:"one seller, one buyer, one product — proves static OTP works", code:`BASE_URL=http://65.2.118.71 SELLERS=1 BUYERS=1 PRODUCTS_PER_SELLER=1 npm run seed` },
+      { label:"Smoke test", desc:"", code:`BASE_URL=http://65.2.118.71 npm run smoke` },
+      { label:"Full seed", desc:"creates the full account/product pool", code:`BASE_URL=http://65.2.118.71 npm run seed`, warn:"Script name is seed, not seeds. BASE_URL must be set inline — leaving it off means zsh tries to execute the bare URL." },
+      { label:"Run baseline", desc:"default k6 load profile", code:`BASE_URL=http://65.2.118.71 npm run baseline` },
+      { label:"Low-rate baseline", desc:"throttled rates, safer from a home connection", code:`BASE_URL=http://65.2.118.71 RATE_BROWSE=2 RATE_NOTIFICATIONS=5 RATE_SELLER=1 \\\n  RATE_ORDER=1 RATE_AUTH=0 RATE_READS=1 npm run baseline`, warn:"Product endpoints are unpaginated — at default rates you're measuring your home connection, not the server. Prefer running k6 from an EC2 box in ap-south-1." }
+    ]}
+  ]
+},
+{
+  id: "git", label: "git",
+  categories: [
+    { title:"Status & Info", note:"", commands:[
+      { label:"Short status", desc:"compact, one line per file", code:`git status -s` },
+      { label:"Show commit history", desc:"", code:`git log` },
+      { label:"Compact commit history", desc:"one line per commit", code:`git log --oneline` },
+      { label:"Commit history with graph", desc:"ascii branch graph, all branches", code:`git log --graph --oneline --all` },
+      { label:"Graph with branch names", desc:"", code:`git log --graph --decorate --all` },
+      { label:"Show latest commit details", desc:"diff + message of HEAD", code:`git show` },
+      { label:"Show unstaged changes", desc:"", code:`git diff` },
+      { label:"Show staged changes", desc:"", code:`git diff --staged` },
+      { label:"Compare two branches", desc:"", code:`git diff main feature/login` },
+      { label:"Show current commit hash", desc:"", code:`git rev-parse HEAD` },
+      { label:"List tracked files", desc:"", code:`git ls-files` },
+      { label:"Show git configuration", desc:"all effective config values", code:`git config --list` }
+    ]},
+    { title:"Staging", note:"", commands:[
+      { label:"Stage all, incl. deleted", desc:"", code:`git add -A` },
+      { label:"Stage only modified/deleted tracked files", desc:"won't add new untracked files", code:`git add -u` },
+      { label:"Interactive staging", desc:"choose hunks one at a time", code:`git add -p` }
+    ]},
+    { title:"Committing", note:"", commands:[
+      { label:"Commit tracked files directly", desc:"skips a separate git add for already-tracked files", code:`git commit -am "Commit message"` },
+      { label:"Modify previous commit", desc:"opens editor for a new message", code:`git commit --amend` },
+      { label:"Amend without changing message", desc:"adds staged changes to the last commit", code:`git commit --amend --no-edit` }
+    ]},
+    { title:"Branch Management", note:"", commands:[
+      { label:"Create & switch (old syntax)", desc:"", code:`git checkout -b feature/login` },
+      { label:"Create & switch (recommended)", desc:"", code:`git switch -c feature/login` },
+      { label:"List all branches", desc:"local and remote", code:`git branch -a` },
+      { label:"Delete branch", desc:"fails if not fully merged", code:`git branch -d branch_name` }
+    ]},
+    { title:"Fetch / Pull / Push", note:"", commands:[
+      { label:"Download latest changes", desc:"no merge, just updates remote-tracking refs", code:`git fetch` },
+      { label:"Download all remotes", desc:"", code:`git fetch --all` },
+      { label:"Remove deleted remote branches", desc:"cleans up stale remote-tracking refs", code:`git fetch --prune` },
+      { label:"Pull, rebasing local commits on top", desc:"keeps history linear", code:`git pull --rebase` },
+      { label:"Fetch all branches", desc:"", code:`git pull --all` },
+      { label:"Safer force push", desc:"fails if remote has commits you don't have locally", code:`git push --force-with-lease` }
+    ]},
+    { title:"Stash", note:"", commands:[
+      { label:"Save with message", desc:"", code:`git stash push -m "Work in progress"` },
+      { label:"List all stashes", desc:"", code:`git stash list` },
+      { label:"Apply latest stash", desc:"keeps it in the stash list", code:`git stash apply` },
+      { label:"Apply and remove stash", desc:"", code:`git stash pop` },
+      { label:"Delete a stash", desc:"", code:`git stash drop stash@{0}` },
+      { label:"Remove all stashes", desc:"", code:`git stash clear` }
+    ]},
+    { title:"Undo Changes", note:"", commands:[
+      { label:"Unstage a file", desc:"keeps the edits, just unstages", code:`git restore --staged filename` },
+      { label:"Unstage all files", desc:"", code:`git reset` },
+      { label:"Reset a specific file", desc:"", code:`git reset HEAD filename` },
+      { label:"Undo last commit, keep changes", desc:"changes go back to staged", code:`git reset --soft HEAD~1` },
+      { label:"Undo last commit, unstage changes", desc:"changes go back to working dir", code:`git reset --mixed HEAD~1` },
+      { label:"Remove last commit completely", desc:"", code:`git reset --hard HEAD~1`, warn:"Discards the commit and its changes — unrecoverable via normal means." },
+      { label:"Reset local branch to remote", desc:"", code:`git fetch origin\ngit reset --hard origin/main`, warn:"Overwrites local commits on this branch." }
+    ]},
+    { title:"Merge", note:"", commands:[
+      { label:"Merge with merge commit", desc:"always creates a merge commit, even if fast-forward is possible", code:`git merge --no-ff feature/login` },
+      { label:"Abort merge", desc:"", code:`git merge --abort` }
+    ]},
+    { title:"Rebase", note:"", commands:[
+      { label:"Rebase onto another branch", desc:"", code:`git rebase develop` },
+      { label:"Rebase onto remote branch", desc:"", code:`git rebase origin/develop` },
+      { label:"Continue after resolving conflicts", desc:"", code:`git rebase --continue` },
+      { label:"Skip current commit", desc:"", code:`git rebase --skip` },
+      { label:"Abort rebase", desc:"", code:`git rebase --abort` },
+      { label:"Interactive rebase (last 5)", desc:"squash, reorder, edit commit messages", code:`git rebase -i HEAD~5` }
+    ]},
+    { title:"Cherry-pick", note:"", commands:[
+      { label:"Apply a specific commit", desc:"onto the current branch", code:`git cherry-pick <commit-hash>` },
+      { label:"Continue cherry-pick", desc:"", code:`git cherry-pick --continue` },
+      { label:"Abort cherry-pick", desc:"", code:`git cherry-pick --abort` }
+    ]},
+    { title:"Tags", note:"", commands:[
+      { label:"List tags", desc:"", code:`git tag` },
+      { label:"Create lightweight tag", desc:"just a pointer, no message/metadata", code:`git tag v1.0.0` },
+      { label:"Create annotated tag", desc:"stores tagger, date, message", code:`git tag -a v1.0.0 -m "Release"` },
+      { label:"Push one tag", desc:"", code:`git push origin v1.0.0` },
+      { label:"Push all tags", desc:"", code:`git push origin --tags` },
+      { label:"Delete local tag", desc:"", code:`git tag -d v1.0.0` },
+      { label:"Describe current commit by nearest tag", desc:"", code:`git describe --tags` }
+    ]},
+    { title:"Logs, Search & Blame", note:"", commands:[
+      { label:"Commits by author", desc:"", code:`git log --author="John"` },
+      { label:"Search commit messages", desc:"", code:`git log --grep="login"` },
+      { label:"History of one file", desc:"", code:`git log filename` },
+      { label:"Who modified each line", desc:"", code:`git blame filename` },
+      { label:"Search text inside repository", desc:"like grep, but respects .gitignore", code:`git grep "searchText"` }
+    ]},
+    { title:"Clean Repository", note:"", commands:[
+      { label:"Preview files to delete", desc:"dry run, nothing removed", code:`git clean -n` },
+      { label:"Delete untracked files", desc:"", code:`git clean -f` },
+      { label:"Delete untracked files and directories", desc:"", code:`git clean -fd`, warn:"Irreversible — run git clean -n first to preview." }
+    ]},
+    { title:"Recovery (Reflog) & Bisect", note:"", commands:[
+      { label:"Show HEAD history", desc:"every place HEAD has pointed, even after resets", code:`git reflog` },
+      { label:"Recover previous state", desc:"", code:`git reset --hard HEAD@{1}` },
+      { label:"Recover older state", desc:"", code:`git reset --hard HEAD@{2}` },
+      { label:"Recover a deleted branch", desc:"needs the commit hash from reflog", code:`git checkout -b recovered <commit-hash>` },
+      { label:"Start bisect", desc:"binary search for the commit that broke something", code:`git bisect start` },
+      { label:"Mark bad commit", desc:"", code:`git bisect bad` },
+      { label:"Mark good commit", desc:"", code:`git bisect good <commit-hash>` },
+      { label:"Finish bisect", desc:"", code:`git bisect reset` }
+    ]},
+    { title:"Config & Aliases", note:"", commands:[
+      { label:"Set username", desc:"", code:`git config --global user.name "Your Name"` },
+      { label:"Set email", desc:"", code:`git config --global user.email "your@email.com"` },
+      { label:"Set VS Code as editor", desc:"used for commit messages, rebase -i, etc.", code:`git config --global core.editor "code --wait"` },
+      { label:"Set default branch name", desc:"for new repos going forward", code:`git config --global init.defaultBranch main` },
+      { label:"Show username / email", desc:"", code:`git config user.name\ngit config user.email` },
+      { label:"Create common aliases", desc:"st, co, br, cm, lg shortcuts", code:`git config --global alias.st status\ngit config --global alias.co checkout\ngit config --global alias.br branch\ngit config --global alias.cm commit\ngit config --global alias.lg "log --graph --oneline --all"` }
+    ]},
+    { title:"Remotes & Submodules", note:"", commands:[
+      { label:"Show remote repositories", desc:"", code:`git remote -v` },
+      { label:"Add remote repo", desc:"", code:`git remote add origin URL` },
+      { label:"Remove a file from git", desc:"stops tracking it, keeps it on disk unless -f/--cached differ", code:`git rm file` },
+      { label:"Delete remote branch", desc:"", code:`git push origin --delete branch_name` },
+      { label:"Add a submodule", desc:"", code:`git submodule add URL path` },
+      { label:"Update submodules recursively", desc:"after cloning a repo that has submodules", code:`git submodule update --init --recursive` },
+      { label:"Apply a patch file", desc:"", code:`git apply patch.diff` },
+      { label:"Work across multiple branches at once", desc:"checks out a branch into its own folder", code:`git worktree add ../branch_name branch_name` }
+    ]},
+    { title:"Conflict Resolution", note:"", commands:[
+      { label:"Check conflict status", desc:"", code:`git status` },
+      { label:"Stage resolved files", desc:"", code:`git add .` },
+      { label:"Finish merge", desc:"opens the merge commit message", code:`git commit` },
+      { label:"Abort merge / rebase / cherry-pick", desc:"whichever is in progress", code:`git merge --abort\ngit rebase --abort\ngit cherry-pick --abort` }
+    ]},
+    { title:"Typical Daily Workflow", note:"branch → work → push", commands:[
+      { label:"Full feature-branch flow", desc:"update develop, branch, commit, rebase, push", code:`git switch develop\ngit pull origin develop\ngit switch -c feature/new-feature\ngit status\ngit add .\ngit commit -m "Implemented new feature"\ngit push -u origin feature/new-feature\ngit fetch origin\ngit rebase origin/develop\n# resolve conflicts if any:\ngit add .\ngit rebase --continue\ngit push --force-with-lease` }
+    ]},
+    { title:"Top Daily Commands", note:"the 20 you'll use most", commands:[
+      { label:"The essentials", desc:"", code:`git status\ngit add .\ngit commit -m "message"\ngit push\ngit pull\ngit fetch\ngit switch\ngit switch -c feature/new-feature\ngit branch\ngit merge\ngit rebase\ngit stash\ngit stash pop\ngit restore .\ngit reset --soft HEAD~1\ngit diff\ngit log --oneline --graph\ngit reflog\ngit cherry-pick <commit-hash>\ngit clean -fd` }
+    ]},
+    { title:".gitignore Template", note:"common excludes", commands:[
+      { label:"Generic Java/Node .gitignore", desc:"", code:`*.log\n*.class\n*.jar\n*.war\n*.ear\n\ntarget/\nbuild/\nout/\n\nnode_modules/\n\n.idea/\n.vscode/\n\n.env\n.env.*\n\ncoverage/\n\n.DS_Store\nThumbs.db` }
+    ]}
+  ]
+},
+{
+  id: "linux", label: "linux",
+  categories: [
+    { title:"System Info", note:"", commands:[
+      { label:"System information", desc:"kernel, hostname, architecture", code:`uname -a` },
+      { label:"System uptime", desc:"", code:`uptime` },
+      { label:"Hostname", desc:"", code:`hostname` },
+      { label:"Current user", desc:"", code:`whoami` },
+      { label:"Logged-in users", desc:"", code:`who` },
+      { label:"Memory usage", desc:"in MB", code:`free -m` },
+      { label:"CPU/memory stats", desc:"", code:`vmstat` },
+      { label:"Interactive process monitor", desc:"like top, nicer UI", code:`htop` },
+      { label:"Command history", desc:"", code:`history` },
+      { label:"Clear terminal", desc:"", code:`clear` }
+    ]},
+    { title:"Files & Directories", note:"", commands:[
+      { label:"List with permissions", desc:"long format, human sizes, incl. hidden", code:`ls -lah` },
+      { label:"Current directory", desc:"", code:`pwd` },
+      { label:"Change directory", desc:"", code:`cd /path` },
+      { label:"Create directory (with parents)", desc:"", code:`mkdir -p /path` },
+      { label:"Remove recursively", desc:"", code:`rm -rf /path`, warn:"No confirmation, no trash — double-check the path." },
+      { label:"Copy recursively", desc:"", code:`cp -r source target` },
+      { label:"Move / rename", desc:"", code:`mv oldname newname` },
+      { label:"View file contents", desc:"", code:`cat file.txt` },
+      { label:"Follow log in real time", desc:"", code:`tail -f /var/log/syslog` },
+      { label:"Append text to file", desc:"", code:`echo "text" >> file.txt` },
+      { label:"Create an alias", desc:"shortcut for a longer command", code:`alias ll='ls -lah'` }
+    ]},
+    { title:"Permissions & Users", note:"", commands:[
+      { label:"Change file permissions", desc:"755 = rwxr-xr-x", code:`chmod 755 file.sh` },
+      { label:"Change file owner", desc:"", code:`chown user:group file` },
+      { label:"Create a new user", desc:"", code:`adduser username` },
+      { label:"Change user password", desc:"", code:`passwd username` },
+      { label:"Add user to a group", desc:"-a appends, avoids removing existing groups", code:`usermod -aG group user` }
+    ]},
+    { title:"Process Management", note:"", commands:[
+      { label:"Running processes", desc:"all processes, all users", code:`ps aux` },
+      { label:"Real-time performance", desc:"", code:`top` },
+      { label:"Kill process forcefully", desc:"SIGKILL, can't be ignored", code:`kill -9 PID` },
+      { label:"Kill process by name", desc:"matches against the full command line", code:`pkill -f process_name` }
+    ]},
+    { title:"Disk & Storage", note:"", commands:[
+      { label:"Disk space usage", desc:"human-readable", code:`df -h` },
+      { label:"Disk space (with filesystem type)", desc:"", code:`df -Th` },
+      { label:"Directory size", desc:"summary total, human-readable", code:`du -sh /path` }
+    ]},
+    { title:"Networking & Remote", note:"", commands:[
+      { label:"Listening ports", desc:"tcp/udp, numeric, with PID/program", code:`netstat -tulnp` },
+      { label:"Listening ports (alternative)", desc:"faster, modern replacement for netstat", code:`ss -tulnp` },
+      { label:"SSH into a server", desc:"", code:`ssh user@host` },
+      { label:"Secure copy file", desc:"pulls a remote file to the current directory", code:`scp user@host:/path/to/file .` },
+      { label:"Sync files", desc:"archive mode, verbose", code:`rsync -av source/ target/` },
+      { label:"Logout from shell", desc:"", code:`exit` }
+    ]},
+    { title:"Text Processing & Search", note:"", commands:[
+      { label:"Search for a string in a file", desc:"", code:`grep "text" file.txt` },
+      { label:"Find files matching a pattern", desc:"", code:`find /path -name "*.log"` },
+      { label:"Count lines in a file", desc:"", code:`wc -l file.txt` },
+      { label:"Extract first column (by delimiter)", desc:"colon-delimited example", code:`cut -d':' -f1 /etc/passwd` },
+      { label:"Print first column of text", desc:"whitespace-delimited by default", code:`awk '{print $1}' file.txt` },
+      { label:"Replace text in a file", desc:"in-place, all occurrences per line", code:`sed -i 's/old/new/g' file.txt` }
+    ]},
+    { title:"Compression & Archives", note:"", commands:[
+      { label:"Compress files", desc:"create gzipped tarball", code:`tar -czf archive.tar.gz directory/` },
+      { label:"Extract compressed file", desc:"", code:`tar -xzf archive.tar.gz` }
+    ]},
+    { title:"Scheduling", note:"cron", commands:[
+      { label:"Edit cron jobs", desc:"", code:`crontab -e` },
+      { label:"List scheduled cron jobs", desc:"", code:`crontab -l` }
+    ]}
+  ]
+},
+{
+  id: "docker", label: "docker",
+  categories: [
+    { title:"Containers — Lifecycle", note:"", commands:[
+      { label:"List running containers", desc:"", code:`docker ps` },
+      { label:"List all containers", desc:"including stopped", code:`docker ps -a` },
+      { label:"Run a container", desc:"detached, maps host:container port", code:`docker run -d -p 8080:80 image_name` },
+      { label:"Run and remove after exit", desc:"good for one-off commands", code:`docker run --rm image_name` },
+      { label:"Access a running container's shell", desc:"interactive tty", code:`docker exec -it container_id bash` },
+      { label:"Stop a container", desc:"graceful, sends SIGTERM", code:`docker stop container_id` },
+      { label:"Restart a container", desc:"", code:`docker restart container_id` },
+      { label:"Remove a container", desc:"must be stopped first", code:`docker rm container_id` },
+      { label:"Rename a container", desc:"", code:`docker rename old_name new_name` },
+      { label:"Set restart policy", desc:"auto-start on daemon/reboot", code:`docker update --restart=always container_id` },
+      { label:"Pause / unpause a container", desc:"freezes all processes in it", code:`docker pause container_id\ndocker unpause container_id` }
+    ]},
+    { title:"Containers — Inspect & Debug", note:"", commands:[
+      { label:"View container logs", desc:"", code:`docker logs container_id` },
+      { label:"Get container details", desc:"full JSON config/state", code:`docker inspect container_id` },
+      { label:"Live resource usage", desc:"CPU, memory, network, per container", code:`docker stats` },
+      { label:"Processes inside a container", desc:"", code:`docker top container_id` },
+      { label:"Container file changes", desc:"vs. the image it was built from", code:`docker diff container_id` },
+      { label:"Copy file from container", desc:"to current directory", code:`docker cp container_id:/path/to/file .` },
+      { label:"Real-time Docker events", desc:"daemon-wide event stream", code:`docker events` }
+    ]},
+    { title:"Images", note:"", commands:[
+      { label:"List all images", desc:"", code:`docker images` },
+      { label:"Build an image from a Dockerfile", desc:"tags it, builds from current dir", code:`docker build -t my_image .` },
+      { label:"Download image from Docker Hub", desc:"", code:`docker pull image_name` },
+      { label:"Push image to registry", desc:"", code:`docker push myrepo/image_name` },
+      { label:"Remove an image", desc:"fails if a container still uses it", code:`docker rmi image_id` },
+      { label:"Tag an image", desc:"", code:`docker tag image_id new_repo:new_tag` },
+      { label:"Show image build history", desc:"layer by layer", code:`docker history image_name` },
+      { label:"Search Docker Hub", desc:"", code:`docker search image_name` }
+    ]},
+    { title:"Compose", note:"", commands:[
+      { label:"Start containers", desc:"detached", code:`docker-compose up -d` },
+      { label:"Stop and remove all containers", desc:"", code:`docker-compose down` },
+      { label:"Build services", desc:"", code:`docker-compose build` },
+      { label:"List services", desc:"", code:`docker-compose ps` },
+      { label:"Restart all services", desc:"", code:`docker-compose restart` },
+      { label:"Tail logs for all services", desc:"", code:`docker-compose logs -f` },
+      { label:"Run command inside a service", desc:"", code:`docker-compose exec service_name bash` },
+      { label:"Scale a service", desc:"run 3 instances", code:`docker-compose scale service=3` },
+      { label:"Stop without removing containers", desc:"", code:`docker-compose stop` },
+      { label:"Validate compose config", desc:"prints resolved config, catches syntax errors", code:`docker-compose config` }
+    ]},
+    { title:"Networks & Volumes", note:"", commands:[
+      { label:"List networks", desc:"", code:`docker network ls` },
+      { label:"Inspect network details", desc:"", code:`docker network inspect network_name` },
+      { label:"Create a custom network", desc:"", code:`docker network create my_network` },
+      { label:"Connect container to a network", desc:"", code:`docker network connect my_network container_id` },
+      { label:"List volumes", desc:"", code:`docker volume ls` },
+      { label:"Inspect volume details", desc:"", code:`docker volume inspect volume_name` }
+    ]},
+    { title:"System & Auth", note:"", commands:[
+      { label:"Check Docker version", desc:"", code:`docker --version` },
+      { label:"Docker system information", desc:"", code:`docker info` },
+      { label:"Authenticate with Docker Hub", desc:"", code:`docker login` },
+      { label:"Logout from Docker Hub", desc:"", code:`docker logout` },
+      { label:"Clean up unused containers/images/networks", desc:"", code:`docker system prune -a`, warn:"Removes everything not currently in use — confirm before running on a shared box." }
+    ]}
+  ]
+}
+];
+
+// ===================================================================
+// runtime state: ids, overrides, deletions, copy counts, pins
+// ===================================================================
+const OVERRIDES_KEY = "4mpalle-deck-overrides-v1";
+const DELETED_KEY   = "4mpalle-deck-deleted-v1";
+const PIN_KEY       = "4mpalle-deck-pins-v2";
+const COPY_KEY      = "4mpalle-deck-copycounts-v1";
+
+function readJSON(key, fallback){ try{ const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }catch(e){ return fallback; } }
+function writeJSON(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+function getOverrides(){ return readJSON(OVERRIDES_KEY, {}); }
+function setOverride(id, patch){ const o = getOverrides(); o[id] = Object.assign({}, o[id], patch); writeJSON(OVERRIDES_KEY, o); }
+function clearOverride(id){ const o = getOverrides(); delete o[id]; writeJSON(OVERRIDES_KEY, o); }
+
+function getDeleted(){ return readJSON(DELETED_KEY, []); }
+function setDeleted(arr){ writeJSON(DELETED_KEY, arr); }
+function deleteId(id){ const d = getDeleted(); if (!d.includes(id)) d.push(id); setDeleted(d); }
+
+function getPins(){ return readJSON(PIN_KEY, []); }
+function setPins(arr){ writeJSON(PIN_KEY, arr); }
+
+function getCopyCounts(){ return readJSON(COPY_KEY, {}); }
+function bumpCopyCount(id){
+  const c = getCopyCounts();
+  const prev = c[id] || { count: 0, last: 0 };
+  c[id] = { count: prev.count + 1, last: Date.now() };
+  writeJSON(COPY_KEY, c);
+}
+
+// idMap[id] -> { tabId, catTitle, base } so Pinned/Recents can resolve back to the original command
+const idMap = {};
+function slug(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,""); }
+
+TABS.forEach(tab => {
+  tab.categories.forEach(cat => {
+    cat.commands.forEach((cmd, j) => {
+      const id = tab.id + "::" + slug(cat.title) + "::" + j;
+      cmd._id = id;
+      idMap[id] = { tabId: tab.id, catTitle: cat.title, base: cmd };
+    });
+  });
+});
+
+function effectiveCommand(id){
+  const entry = idMap[id];
+  if (!entry) return null;
+  const ov = getOverrides()[id];
+  return ov ? Object.assign({}, entry.base, ov) : entry.base;
+}
+
+// ===================================================================
+// render
+// ===================================================================
+const tabstrip = document.getElementById("tabstrip");
+const rail = document.getElementById("rail");
+const mainEl = document.getElementById("main");
+const search = document.getElementById("search");
+
+const SPECIAL_TABS = [
+  { id: "__pinned", label: "pinned", prompt: "★" },
+  { id: "__recents", label: "recents", prompt: "↻" }
+];
+
+let activeTab = TABS[0].id;
+
+function totalCommands(tab){
+  const deleted = getDeleted();
+  return tab.categories.reduce((n,c)=> n + c.commands.filter(cmd => !deleted.includes(cmd._id)).length, 0);
+}
+
+function buildTabStrip(){
+  tabstrip.innerHTML = "";
+  TABS.forEach((tab) => {
+    const btn = document.createElement("button");
+    btn.className = "tab-btn" + (tab.id === activeTab ? " active" : "");
+    btn.dataset.tab = tab.id;
+    btn.innerHTML = `<span class="prompt">$</span>${tab.label}<span class="cursor"></span><span class="count">${totalCommands(tab)}</span>`;
+    btn.addEventListener("click", () => setActiveTab(tab.id));
+    tabstrip.appendChild(btn);
+  });
+  const pins = getPins();
+  const copyCounts = getCopyCounts();
+  const recentCount = Object.keys(copyCounts).length;
+  SPECIAL_TABS.forEach(sp => {
+    const btn = document.createElement("button");
+    btn.className = "tab-btn" + (activeTab === sp.id ? " active" : "");
+    btn.dataset.tab = sp.id;
+    const count = sp.id === "__pinned" ? pins.length : recentCount;
+    btn.innerHTML = `<span class="prompt">${sp.prompt}</span>${sp.label}<span class="cursor"></span><span class="count">${count}</span>`;
+    btn.addEventListener("click", () => setActiveTab(sp.id));
+    tabstrip.appendChild(btn);
+  });
+}
+
+function buildRail(){
+  rail.innerHTML = "";
+  const ul = document.createElement("ul");
+  ul.className = "rail-list";
+
+  if (activeTab === "__pinned" || activeTab === "__recents"){
+    const li = document.createElement("li");
+    const label = activeTab === "__pinned" ? "★ your pinned commands" : "↻ sorted by copy count";
+    li.innerHTML = `<a class="active" href="#">${label}</a>`;
+    ul.appendChild(li);
+    rail.appendChild(ul);
+    return;
+  }
+
+  const tab = TABS.find(t => t.id === activeTab);
+  const deleted = getDeleted();
+  tab.categories.forEach((cat, i) => {
+    if (!cat.commands.some(cmd => !deleted.includes(cmd._id))) return;
+    const id = slug(tab.id + "-" + cat.title);
+    const li = document.createElement("li");
+    li.innerHTML = `<a href="#${id}"><span class="idx">${String(i+1).padStart(2,"0")}</span>${cat.title}</a>`;
+    ul.appendChild(li);
+  });
+  rail.appendChild(ul);
+
+  const links = Array.from(rail.querySelectorAll("a"));
+  const sections = Array.from(mainEl.querySelectorAll("section.cat"));
+  function onScroll(){
+    let current = sections[0]?.id;
+    for (const s of sections){
+      if (s.getBoundingClientRect().top < 130) current = s.id;
+    }
+    links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#"+current));
+  }
+  window.removeEventListener("scroll", window.__deckScrollHandler || (()=>{}));
+  window.__deckScrollHandler = onScroll;
+  window.addEventListener("scroll", onScroll, { passive:true });
+}
+
+function makeCommandBox(id){
+  const cmd = effectiveCommand(id);
+  if (!cmd) return document.createDocumentFragment();
+  const entry = idMap[id];
+
+  const box = document.createElement("div");
+  box.className = "cmd";
+  box.dataset.search = (cmd.label + " " + (cmd.desc||"") + " " + cmd.code).toLowerCase();
+  box.dataset.id = id;
+
+  const head = document.createElement("div");
+  head.className = "cmd-head";
+  const isPinned = getPins().includes(id);
+  const isEdited = !!getOverrides()[id];
+
+  const star = document.createElement("button");
+  star.className = "icon-btn star-btn";
+  star.textContent = isPinned ? "★" : "☆";
+  star.title = isPinned ? "Unpin" : "Pin";
+  star.addEventListener("click", () => {
+    let pins = getPins();
+    pins = pins.includes(id) ? pins.filter(k => k !== id) : pins.concat([id]);
+    setPins(pins);
+    buildTabStrip();
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+    star.textContent = pins.includes(id) ? "★" : "☆";
+    star.title = pins.includes(id) ? "Unpin" : "Pin";
+    if (activeTab === "__pinned") render();
+  });
+
+  const labelwrap = document.createElement("div");
+  labelwrap.className = "labelwrap";
+  labelwrap.innerHTML = `<span class="label">${escapeHtml(cmd.label)}</span>` +
+    (cmd.desc ? ` <span class="desc">(${escapeHtml(cmd.desc)})</span>` : "") +
+    (isEdited ? ` <span class="edited-tag">edited</span>` : "");
+
+  const btns = document.createElement("div");
+  btns.className = "btns";
+
+  const copyBtn = document.createElement("button");
+  copyBtn.className = "icon-btn";
+  copyBtn.textContent = "copy";
+  copyBtn.title = "Copy to clipboard";
+  copyBtn.addEventListener("click", () => {
+    copyText(cmd.code, copyBtn);
+    bumpCopyCount(id);
+    buildTabStrip();
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+  });
+
+  const editBtn = document.createElement("button");
+  editBtn.className = "icon-btn";
+  editBtn.textContent = "edit";
+  editBtn.title = "Edit this command";
+  editBtn.addEventListener("click", () => openEditor(box, id));
+
+  const delBtn = document.createElement("button");
+  delBtn.className = "icon-btn danger";
+  delBtn.textContent = "del";
+  delBtn.title = "Delete this command";
+  delBtn.addEventListener("click", () => {
+    if (confirm(`Delete "${cmd.label}"? This only hides it in your browser — edit the TABS data in the file to remove it for everyone.`)){
+      deleteId(id);
+      let pins = getPins().filter(k => k !== id);
+      setPins(pins);
+      buildTabStrip();
+      buildRail();
+      render();
+    }
+  });
+
+  btns.appendChild(copyBtn);
+  btns.appendChild(editBtn);
+  btns.appendChild(delBtn);
+
+  head.appendChild(star);
+  head.appendChild(labelwrap);
+  head.appendChild(btns);
+
+  const pre = document.createElement("pre");
+  pre.textContent = cmd.code;
+  pre.addEventListener("click", () => {
+    copyText(cmd.code, copyBtn);
+    bumpCopyCount(id);
+    buildTabStrip();
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+  });
+
+  box.appendChild(head);
+  box.appendChild(pre);
+
+  if (cmd.warn){
+    const warn = document.createElement("span");
+    warn.className = "warn";
+    warn.textContent = "⚠ " + cmd.warn;
+    box.appendChild(warn);
+  }
+
+  if (isEdited){
+    const revert = document.createElement("div");
+    revert.style.cssText = "padding:0 12px 10px;";
+    const rbtn = document.createElement("button");
+    rbtn.className = "icon-btn";
+    rbtn.textContent = "↺ revert to original";
+    rbtn.addEventListener("click", () => { clearOverride(id); render(); });
+    revert.appendChild(rbtn);
+    box.appendChild(revert);
+  }
+
+  return box;
+}
+
+function openEditor(box, id){
+  const cmd = effectiveCommand(id);
+  box.innerHTML = "";
+  const form = document.createElement("div");
+  form.className = "editform";
+  form.innerHTML = `
+    <div>
+      <label>Label</label>
+      <input type="text" class="f-label" value="${escapeAttr(cmd.label)}">
+    </div>
+    <div>
+      <label>Description (shown in parentheses)</label>
+      <input type="text" class="f-desc" value="${escapeAttr(cmd.desc || "")}">
+    </div>
+    <div>
+      <label>Command</label>
+      <textarea class="f-code">${escapeHtml(cmd.code)}</textarea>
+    </div>
+    <div class="row">
+      <button class="btn cancel-btn">Cancel</button>
+      <button class="btn primary save-btn">Save</button>
+    </div>
+  `;
+  box.appendChild(form);
+  form.querySelector(".cancel-btn").addEventListener("click", render);
+  form.querySelector(".save-btn").addEventListener("click", () => {
+    const label = form.querySelector(".f-label").value.trim();
+    const desc = form.querySelector(".f-desc").value.trim();
+    const code = form.querySelector(".f-code").value;
+    setOverride(id, { label, desc, code });
+    render();
+  });
+}
+
+function escapeHtml(s){ return (s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function escapeAttr(s){ return escapeHtml(s); }
+
+function render(){
+  mainEl.innerHTML = "";
+  const deleted = getDeleted();
+
+  if (activeTab === "__pinned"){
+    const pins = getPins().filter(id => idMap[id] && !deleted.includes(id));
+    if (!pins.length){
+      const empty = document.createElement("div");
+      empty.className = "empty-pinned";
+      empty.textContent = "Nothing pinned yet — click the ☆ next to any command to keep it here.";
+      mainEl.appendChild(empty);
+      return;
+    }
+    const section = document.createElement("section");
+    section.className = "cat";
+    section.id = "pinned-all";
+    const head = document.createElement("div");
+    head.className = "cat-head";
+    head.innerHTML = `<h2>Pinned commands</h2>`;
+    section.appendChild(head);
+    pins.forEach(id => section.appendChild(makeCommandBox(id)));
+    mainEl.appendChild(section);
+    return;
+  }
+
+  if (activeTab === "__recents"){
+    const counts = getCopyCounts();
+    const ids = Object.keys(counts)
+      .filter(id => idMap[id] && !deleted.includes(id))
+      .sort((a,b) => (counts[b].count - counts[a].count) || (counts[b].last - counts[a].last));
+    if (!ids.length){
+      const empty = document.createElement("div");
+      empty.className = "empty-pinned";
+      empty.textContent = "Nothing copied yet — copy a command anywhere in the deck and it'll show up here, most-copied first. Pin (☆) any of them to keep it handy.";
+      mainEl.appendChild(empty);
+      return;
+    }
+    const section = document.createElement("section");
+    section.className = "cat";
+    section.id = "recents-all";
+    const head = document.createElement("div");
+    head.className = "cat-head";
+    head.innerHTML = `<h2>Most copied</h2><span class="note">ranked by copy count</span>`;
+    section.appendChild(head);
+    ids.forEach(id => {
+      const box = makeCommandBox(id);
+      if (box.querySelector){
+        const tag = document.createElement("span");
+        tag.className = "edited-tag";
+        tag.style.marginLeft = "6px";
+        tag.textContent = counts[id].count + "× copied";
+        const labelwrap = box.querySelector(".labelwrap");
+        if (labelwrap) labelwrap.appendChild(tag);
+      }
+      section.appendChild(box);
+    });
+    mainEl.appendChild(section);
+    return;
+  }
+
+  const tab = TABS.find(t => t.id === activeTab);
+  tab.categories.forEach((cat, i) => {
+    const visibleCommands = cat.commands.filter(cmd => !deleted.includes(cmd._id));
+    if (!visibleCommands.length) return;
+    const id = slug(tab.id + "-" + cat.title);
+    const section = document.createElement("section");
+    section.className = "cat";
+    section.id = id;
+    section.dataset.title = cat.title.toLowerCase();
+
+    const head = document.createElement("div");
+    head.className = "cat-head";
+    head.innerHTML = `<span class="num">${String(i+1).padStart(2,"0")}</span><h2>${cat.title}</h2><span class="note">${cat.note || ""}</span>`;
+    section.appendChild(head);
+
+    visibleCommands.forEach(cmd => section.appendChild(makeCommandBox(cmd._id)));
+    mainEl.appendChild(section);
+  });
+}
+
+function setActiveTab(id){
+  activeTab = id;
+  search.value = "";
+  buildTabStrip();
+  buildRail();
+  render();
+  window.scrollTo({top:0, behavior:"instant"});
+}
+
+function copyText(text, btn){
+  navigator.clipboard.writeText(text).then(() => {
+    const old = btn.textContent;
+    btn.textContent = "copied ✓";
+    btn.classList.add("copied");
+    setTimeout(() => { btn.textContent = old; btn.classList.remove("copied"); }, 1200);
+  }).catch(() => {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  });
+}
+
+search.addEventListener("input", () => {
+  const q = search.value.trim().toLowerCase();
+  mainEl.querySelectorAll("section.cat").forEach(section => {
+    let anyVisible = false;
+    section.querySelectorAll(".cmd").forEach(cmd => {
+      const match = !q || cmd.dataset.search.includes(q);
+      cmd.classList.toggle("hidden", !match);
+      if (match) anyVisible = true;
+    });
+    const titleMatch = !q || (section.dataset.title || "").includes(q);
+    section.classList.toggle("hidden", !(anyVisible || titleMatch));
+    if (titleMatch && q){
+      section.querySelectorAll(".cmd").forEach(cmd => cmd.classList.remove("hidden"));
+    }
+  });
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement !== search){
+    e.preventDefault();
+    search.focus();
+    return;
+  }
+  if (document.activeElement === search) return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= TABS.length){
+    setActiveTab(TABS[n-1].id);
+  } else if (n === TABS.length + 1){
+    setActiveTab("__pinned");
+  } else if (n === TABS.length + 2){
+    setActiveTab("__recents");
+  }
+});
+
+buildTabStrip();
+buildRail();
+render();
+</script>
+</body>
+</html>

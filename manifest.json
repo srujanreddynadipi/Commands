@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "4mPalle Command Deck",
+  "version": "1.0.0",
+  "description": "Quick-view, copy-paste dev command cheat sheet for the 4mPalle project.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "4mPalle Command Deck"
+  }
+}

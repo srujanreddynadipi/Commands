@@ -1,8 +1,36 @@
 # 4mPalle Command Deck
 
 Quick-view, copy-paste dev command cheat sheet. One HTML file, no build step.
-Light theme, four tabs: **4mpalle** (project-specific), **git**, **linux**,
-**docker** — plus a **pinned** tab for commands you star.
+Light theme, four content tabs (**4mpalle · git · linux · docker**) plus two
+live tabs: **pinned** (things you've starred) and **recents** (things you've
+copied, ranked by how often — see below).
+
+## Editing and deleting commands in the browser
+Every command has **edit** and **del** buttons now, not just copy/pin:
+- **edit** turns the card into a small form (label, description, command text)
+  — save it and an "edited" tag shows up on that card.
+- **↺ revert to original** appears on edited cards to undo back to the
+  shipped version.
+- **del** hides a command after a confirm prompt.
+
+These are stored in your browser's local storage — they don't touch the
+file itself and won't show up for anyone else who opens the page. To
+change what ships to everyone, edit the `TABS` data in `index.html` (see
+below) and redeploy.
+
+## Descriptions
+Each command can carry a short `desc` shown in parentheses next to its
+label, e.g. **Short status** *(compact, one line per file)*. Most commands
+already have one; edit or add more the same way you edit anything else —
+either through the in-page **edit** button, or in the `TABS` data.
+
+## Pinning a recently-used command
+Open the **recents** tab — anything you've copied shows up there
+automatically, most-copied first. Click the ☆ next to it there (same
+star as everywhere else) to move it into **pinned** for one-click access
+later. You don't have to hunt through the original tab to pin something
+you just used.
+
 
 ## Files
 - `index.html` — the standalone page (deploy this to Vercel)
@@ -19,7 +47,7 @@ a `categories` array; add a new category object to an existing tab:
   title: "New Category",
   note: "optional subtitle",
   commands: [
-    { label: "What this does", code: `the command itself` },
+    { label: "What this does", desc: "short parenthetical hint", code: `the command itself` },
     { label: "A risky one", code: `rm -rf whatever`, warn: "shows a red warning strip under the command" }
   ]
 }
@@ -32,6 +60,13 @@ Do the same edit in `popup.html` if you want the extension to match
 (they're two separate copies so the popup can be sized differently —
 keep them in sync manually, or just replace `popup.html`'s `TABS` block
 with `index.html`'s whenever you update one).
+
+Note: each command's identity for pinning/copy-tracking/edits is its
+position (tab → category → index), computed once at load. Reordering or
+removing commands in the source shifts that identity for everything
+after the change point — pins, edit overrides, and copy counts for
+commands after the edit point may reset. Adding new commands at the end
+of a category is always safe.
 
 ## Pinning
 Click the ☆ next to any command to pin it — pinned commands collect in
